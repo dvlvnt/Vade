@@ -90,7 +90,7 @@ fun SettingsScreen(vm: Vm) {
             Text("WIDGET", style = T.smallM, color = C.mute)
             Text("Ana ekrana uzun bas → Widget'lar → Vade N → Yaklaşan faturalar.", style = T.small, color = C.ink)
             Dash()
-            Text("Vade N · sürüm 2.0 (Kotlin)", style = T.small, color = C.mute, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp))
+            Text("Vade sürüm 2.0 · lvnt", style = T.small, color = C.mute, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp))
         }
         Spacer(Modifier.navigationBarsPadding().height(24.dp))
     }
