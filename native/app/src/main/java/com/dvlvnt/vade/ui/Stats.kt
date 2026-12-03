@@ -49,8 +49,7 @@ fun StatsScreen(vm: Vm) {
             Dash()
             val byM = (1..12).map { m -> YearMonth.of(year, m) to ofYear.filter { YearMonth.parse(it.period).monthValue == m }.sumOf { it.amount } }
             if (byM.any { it.second > 0 }) Bars(byM, "TRY") else Text("Bu yıl ödeme kaydı yok", style = T.body, color = C.mute)
-            Dash()
-            Text("FATURA BAŞINA", style = T.smallM, color = C.mute)
+            if (ofYear.isNotEmpty()) { Dash(); Text("FATURA BAŞINA", style = T.smallM, color = C.mute) }
             ofYear.groupBy { it.billId }.map { (id, l) -> (s.bills.find { it.id == id }?.name ?: "Silinmiş fatura") to l.sumOf { it.amount } }
                 .sortedByDescending { it.second }.forEach { (n, v) -> Leader(n, null, tl(v)) }
             Barcode("VD$year")

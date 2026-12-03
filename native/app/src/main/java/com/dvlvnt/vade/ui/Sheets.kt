@@ -47,7 +47,7 @@ fun SheetHost(vm: Vm) {
     ModalBottomSheet(
         onDismissRequest = { vm.sheet = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = C.paper, contentColor = C.ink, scrimColor = Color(0x99050833),
-        dragHandle = { Box(Modifier.padding(top = 10.dp, bottom = 6.dp).size(40.dp, 5.dp).clip(CircleShape).background(Color(0xFFC9CFD8))) },
+        dragHandle = { Box(Modifier.statusBarsPadding().padding(top = 10.dp, bottom = 6.dp).size(40.dp, 5.dp).clip(CircleShape).background(Color(0xFFC9CFD8))) },
     ) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 20.dp)) {
             when (sh) {

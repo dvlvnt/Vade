@@ -101,12 +101,12 @@ fun Leader(name: String, mid: String?, amount: String, sub: String? = null, subC
 
 @Composable
 fun KV(k: String, v: String, big: Boolean = false, vColor: Color = C.ink, sub: String? = null) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.Bottom) {
-        Column(Modifier.weight(1f)) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = if (big) Alignment.CenterVertically else Alignment.Top) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(k, style = T.body, color = C.ink)
             if (sub != null) Text(sub, style = T.small, color = C.mute)
         }
-        Text(v, style = if (big) T.dotL else T.bodyB, color = vColor, maxLines = 1)
+        Text(v, style = if (big) T.dotL else T.bodyB, color = vColor, maxLines = if (big) 1 else 6, textAlign = TextAlign.End)
     }
 }
 
@@ -201,7 +201,7 @@ fun Field(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifi
 @Composable
 fun Toggle(title: String, sub: String?, on: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onChange(!on) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(title, style = T.bodyM, color = C.ink)
             if (sub != null) Text(sub, style = T.small, color = C.mute)
         }

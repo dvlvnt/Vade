@@ -18,7 +18,7 @@ fun fmt(v: Double, d: Int = 2): String {
 }
 fun tl(v: Double, d: Int = 2) = fmt(v, d) + " TL"
 fun curSym(c: String) = when (c) { "TRY" -> "TL"; "EUR" -> "EUR"; "PLN" -> "PLN"; else -> c }
-fun money(v: Double, c: String = "TRY", d: Int = 2) = fmt(v, d) + " " + curSym(c)
+fun money(v: Double, c: String = "TRY", d: Int = 2) = fmt(v, if (d == 2 && v % 1.0 == 0.0) 0 else d) + " " + curSym(c)
 
 fun parseNum(s: String): Double? {
     val t = s.trim().replace(" ", "")
