@@ -13,6 +13,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -90,7 +92,15 @@ fun SettingsScreen(vm: Vm) {
             Text("WIDGET", style = T.smallM, color = C.mute)
             Text("Ana ekrana uzun bas → Widget'lar → Vade N → Yaklaşan faturalar.", style = T.small, color = C.ink)
             Dash()
-            Text("Vade sürüm 2.0 · lvnt", style = T.small, color = C.mute, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp))
+            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("Vade sürüm 2.0 · ", style = T.small, color = C.mute)
+                Text("lvnt", style = T.smallM.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline), color = C.blue,
+                    modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).clickable {
+                        val msg = Uri.encode("Merhaba, Vade hakkında yazıyorum: ")
+                        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/905301129810?text=$msg"))) }
+                            .onFailure { vm.say("WhatsApp açılamadı") }
+                    }.padding(horizontal = 6.dp, vertical = 12.dp))
+            }
         }
         Spacer(Modifier.navigationBarsPadding().height(24.dp))
     }
