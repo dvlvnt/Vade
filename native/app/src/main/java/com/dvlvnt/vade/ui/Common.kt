@@ -49,10 +49,10 @@ fun Modifier.blueBg() = this.background(Brush.radialGradient(listOf(C.blueHi, C.
 /** Yazıcı gövdesi */
 @Composable
 fun Printer(tag: String, ledColor: Color = C.led, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(66.dp).clip(RoundedCornerShape(28.dp, 28.dp, 14.dp, 14.dp)).background(Brush.verticalGradient(listOf(C.printerTop, C.printerBot)))) {
-        Text(tag, style = T.dotS.copy(letterSpacing = 2.sp()), color = Color(0xFF8E95FF), modifier = Modifier.padding(start = 24.dp, top = 12.dp))
-        Box(Modifier.align(Alignment.TopEnd).padding(end = 24.dp, top = 18.dp).size(10.dp).clip(CircleShape).background(ledColor))
-        Box(Modifier.align(Alignment.BottomCenter).padding(start = 22.dp, end = 22.dp, bottom = 11.dp).fillMaxWidth().height(10.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF03051A)))
+    Box(modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(22.dp, 22.dp, 12.dp, 12.dp)).background(Brush.verticalGradient(listOf(C.printerTop, C.printerBot)))) {
+        Text(tag, style = T.smallM.copy(letterSpacing = 2.sp()), color = Color(0xFF8E95FF), modifier = Modifier.padding(start = 22.dp, top = 6.dp))
+        Box(Modifier.align(Alignment.TopEnd).padding(end = 22.dp, top = 10.dp).size(8.dp).clip(CircleShape).background(ledColor))
+        Box(Modifier.align(Alignment.BottomCenter).padding(start = 20.dp, end = 20.dp, bottom = 8.dp).fillMaxWidth().height(8.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xFF03051A)))
     }
 }
 
@@ -62,7 +62,7 @@ private fun Int.sp() = androidx.compose.ui.unit.TextUnit(this.toFloat(), android
 @Composable
 fun Paper(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier) {
-        Column(Modifier.fillMaxWidth().background(C.paper).padding(start = 18.dp, end = 18.dp, top = 22.dp, bottom = 6.dp), content = content)
+        Column(Modifier.fillMaxWidth().background(C.paper).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp), content = content)
         Canvas(Modifier.fillMaxWidth().height(12.dp)) {
             val w = 16.dp.toPx(); val n = (size.width / w).toInt().coerceAtLeast(1); val step = size.width / n
             val p = Path().apply {
@@ -77,7 +77,7 @@ fun Paper(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
 
 @Composable
 fun Dash() {
-    Canvas(Modifier.fillMaxWidth().padding(vertical = 12.dp).height(2.dp)) {
+    Canvas(Modifier.fillMaxWidth().padding(vertical = 10.dp).height(2.dp)) {
         drawLine(C.line, Offset(0f, 1f), Offset(size.width, 1f), 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
     }
 }
@@ -130,7 +130,7 @@ fun Stamp(text: String, color: Color, size: TextStyle = T.title, modifier: Modif
 /** Fiş altındaki barkod */
 @Composable
 fun Barcode(seed: String) {
-    Canvas(Modifier.fillMaxWidth().padding(top = 16.dp).height(40.dp)) {
+    Canvas(Modifier.fillMaxWidth().padding(top = 12.dp).height(28.dp)) {
         var x = 0f; var h = seed.hashCode()
         while (x < size.width) {
             h = h * 1103515245 + 12345

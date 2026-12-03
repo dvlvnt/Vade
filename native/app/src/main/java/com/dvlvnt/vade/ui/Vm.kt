@@ -38,6 +38,7 @@ class Vm(app: Application) : AndroidViewModel(app) {
     val stack = mutableStateListOf<Scr>(Scr.Home)
     var sheet by mutableStateOf<Sheet?>(null)
     var month by mutableStateOf(ym())
+    var view by mutableStateOf("fis") // fis | list
     var locked by mutableStateOf(s.lock)
     var hiddenAt = 0L
     var askNotif by mutableStateOf(false)

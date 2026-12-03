@@ -41,7 +41,8 @@ object T {
     val title = TextStyle(fontFamily = Dot, fontWeight = FontWeight.Black, fontSize = 34.sp, lineHeight = 36.sp, letterSpacing = 0.6.sp)
     val dotL = TextStyle(fontFamily = Dot, fontWeight = FontWeight.Black, fontSize = 30.sp, lineHeight = 32.sp)
     val dotM = TextStyle(fontFamily = Dot, fontWeight = FontWeight.Black, fontSize = 24.sp, lineHeight = 26.sp)
-    val dotS = TextStyle(fontFamily = Dot, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp, lineHeight = 24.sp)
+    // Nokta vuruşlu yazı yalnızca 24 sp ve üstünde; küçük boyutta okunaklı daktilo yazısı
+    val dotS = TextStyle(fontFamily = Plex, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 22.sp)
     val body = TextStyle(fontFamily = Plex, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp)
     val bodyM = TextStyle(fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp)
     val bodyB = TextStyle(fontFamily = Plex, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 20.sp)

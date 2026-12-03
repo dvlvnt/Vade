@@ -30,7 +30,7 @@ import java.time.YearMonth
 fun TopRow(title: String, onBack: () -> Unit, action: (@Composable () -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 10.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         RoundIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Geri", onClick = onBack)
-        Text(title, style = T.dotM, color = Color.White, maxLines = 1, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
+        Text(title, style = T.h.copy(fontSize = androidx.compose.ui.unit.TextUnit(20f, androidx.compose.ui.unit.TextUnitType.Sp)), color = Color.White, maxLines = 1, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
         action?.invoke()
     }
 }

@@ -94,25 +94,6 @@ private fun ColumnScope.EditSheet(vm: Vm, id: String?) {
     Lab("Ad")
     Field(name, { name = it.take(40); touched = true }, Modifier.fillMaxWidth(), hint = "Örneğin: Elektrik")
 
-    Lab("Ne sıklıkla")
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(1 to "Aylık", 3 to "3 ayda bir", 6 to "6 ayda bir", 12 to "Yıllık").forEach { (n, l) -> Chip(l, every == n && custom.isEmpty()) { tick(false); every = n; custom = "" } }
-        Chip("Özel", custom.isNotEmpty()) { tick(false); custom = custom.ifEmpty { "2" }; every = custom.toIntOrNull() ?: 2 }
-    }
-    if (custom.isNotEmpty()) {
-        Gap(8.dp)
-        Field(custom, { v -> custom = v.filter { it.isDigit() }.take(2); custom.toIntOrNull()?.takeIf { it in 1..60 }?.let { every = it } }, Modifier.fillMaxWidth(), number = true, suffix = "ayda bir")
-    }
-    if (every > 1) {
-        Lab("İlk ödeme ayı")
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            StepBtn(Icons.Rounded.Remove) { start = YearMonth.parse(start).minusMonths(1).toString() }
-            Text(ymTxt(start), style = T.dotS, color = C.ink, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-            StepBtn(Icons.Rounded.Add) { start = YearMonth.parse(start).plusMonths(1).toString() }
-        }
-        val next = (0..every).map { YearMonth.parse(start).plusMonths((it * every).toLong()) }.take(4).joinToString(", ") { "${SHORT_M[it.monthValue - 1]} ${it.year}" }
-        Text("Ödeme ayları: $next …", style = T.small, color = C.mute, modifier = Modifier.padding(top = 4.dp))
-    }
     Lab("Son ödeme günü")
     Row(verticalAlignment = Alignment.CenterVertically) {
         StepBtn(Icons.Rounded.Remove) { day = if (day <= 1) 31 else day - 1 }
@@ -125,28 +106,61 @@ private fun ColumnScope.EditSheet(vm: Vm, id: String?) {
     Toggle("Sabit tutar", if (fixed) "Her dönem aynı, ödeyince hazır gelir" else "Değişken, ödeyince tutarı girersin", fixed) { fixed = it }
     Field(amt, { amt = it }, Modifier.fillMaxWidth(), hint = if (fixed) "450" else "Tahmini tutar (isteğe bağlı)", number = true, suffix = "TL")
 
-    Lab("Hatırlatma")
-    Toggle("Hatırlat", null, remOn) { remOn = it; if (it) vm.askNotif = true }
-    if (remOn) {
-        rules.forEachIndexed { i, r ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(14.dp)).background(Color.White).border(2.dp, Color(0xFFD9DED7), RoundedCornerShape(14.dp)).padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                StepBtn(Icons.Rounded.Remove, small = true) { rules[i] = r.copy(d = (r.d - 1).coerceAtLeast(-30)) }
-                Text(when { r.d < 0 -> "${-r.d} gün önce"; r.d == 0 -> "Son gün"; else -> "${r.d} gün sonra" }, style = T.bodyB, color = C.ink, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-                StepBtn(Icons.Rounded.Add, small = true) { rules[i] = r.copy(d = (r.d + 1).coerceAtMost(30)) }
-                Text(r.t, style = T.dotS, color = C.blue, modifier = Modifier.padding(horizontal = 8.dp).clip(RoundedCornerShape(10.dp)).clickable {
-                    val t = hm(r.t); TimePickerDialog(ctx, { _, h, m -> rules[i] = r.copy(t = "%02d:%02d".format(h, m)) }, t.hour, t.minute, true).show()
-                }.padding(horizontal = 8.dp, vertical = 10.dp))
-                if (rules.size > 1) Box(Modifier.size(44.dp).clip(CircleShape).clickable { rules.removeAt(i) }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Close, "Kaldır", tint = C.mute) }
+    var more by remember { mutableStateOf(ex != null) }
+    if (!more) {
+        Row(
+            Modifier.padding(top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White).border(2.dp, Color(0xFFD9DED7), RoundedCornerShape(14.dp)).clickable { more = true }.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Sıklık, hatırlatma ve not", style = T.bodyB, color = C.ink)
+                Text(everyTxt(every) + " · " + (if (!remOn) "hatırlatma kapalı" else rules.sortedBy { it.d }.joinToString(", ") { ruleTxt(it) }) + (if (daily && remOn) " · gecikince her gün" else ""), style = T.small, color = C.mute)
             }
+            Text("Değiştir", style = T.bodyB, color = C.blue)
         }
-        if (rules.size < 6) Text("+ Hatırlatma ekle", style = T.bodyB, color = C.blue, modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(10.dp)).clickable {
-            rules.add(Rule(-1, rules.lastOrNull()?.t ?: "18:00"))
-        }.padding(10.dp))
-        Text("Saate dokunarak değiştir.", style = T.small, color = C.mute)
-        Toggle("Gecikince her gün sor", "Ödeyene kadar her gün \"Ödedin mi?\" bildirimi", daily) { daily = it }
+    } else {
+        Lab("Ne sıklıkla")
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(1 to "Aylık", 3 to "3 ayda bir", 6 to "6 ayda bir", 12 to "Yıllık").forEach { (n, l) -> Chip(l, every == n && custom.isEmpty()) { tick(false); every = n; custom = "" } }
+            Chip("Özel", custom.isNotEmpty()) { tick(false); custom = custom.ifEmpty { "2" }; every = custom.toIntOrNull() ?: 2 }
+        }
+        if (custom.isNotEmpty()) {
+            Gap(8.dp)
+            Field(custom, { v -> custom = v.filter { it.isDigit() }.take(2); custom.toIntOrNull()?.takeIf { it in 1..60 }?.let { every = it } }, Modifier.fillMaxWidth(), number = true, suffix = "ayda bir")
+        }
+        if (every > 1) {
+            Lab("İlk ödeme ayı")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                StepBtn(Icons.Rounded.Remove) { start = YearMonth.parse(start).minusMonths(1).toString() }
+                Text(ymTxt(start), style = T.dotS, color = C.ink, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+                StepBtn(Icons.Rounded.Add) { start = YearMonth.parse(start).plusMonths(1).toString() }
+            }
+            val next = (0..every).map { YearMonth.parse(start).plusMonths((it * every).toLong()) }.take(4).joinToString(", ") { "${SHORT_M[it.monthValue - 1]} ${it.year}" }
+            Text("Ödeme ayları: $next …", style = T.small, color = C.mute, modifier = Modifier.padding(top = 4.dp))
+        }
+        Lab("Hatırlatma")
+        Toggle("Hatırlat", null, remOn) { remOn = it; if (it) vm.askNotif = true }
+        if (remOn) {
+            rules.forEachIndexed { i, r ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(14.dp)).background(Color.White).border(2.dp, Color(0xFFD9DED7), RoundedCornerShape(14.dp)).padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    StepBtn(Icons.Rounded.Remove, small = true) { rules[i] = r.copy(d = (r.d - 1).coerceAtLeast(-30)) }
+                    Text(when { r.d < 0 -> "${-r.d} gün önce"; r.d == 0 -> "Son gün"; else -> "${r.d} gün sonra" }, style = T.bodyB, color = C.ink, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+                    StepBtn(Icons.Rounded.Add, small = true) { rules[i] = r.copy(d = (r.d + 1).coerceAtMost(30)) }
+                    Text(r.t, style = T.dotS, color = C.blue, modifier = Modifier.padding(horizontal = 8.dp).clip(RoundedCornerShape(10.dp)).clickable {
+                        val t = hm(r.t); TimePickerDialog(ctx, { _, h, m -> rules[i] = r.copy(t = "%02d:%02d".format(h, m)) }, t.hour, t.minute, true).show()
+                    }.padding(horizontal = 8.dp, vertical = 10.dp))
+                    if (rules.size > 1) Box(Modifier.size(44.dp).clip(CircleShape).clickable { rules.removeAt(i) }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Close, "Kaldır", tint = C.mute) }
+                }
+            }
+            if (rules.size < 6) Text("+ Hatırlatma ekle", style = T.bodyB, color = C.blue, modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(10.dp)).clickable {
+                rules.add(Rule(-1, rules.lastOrNull()?.t ?: "18:00"))
+            }.padding(10.dp))
+            Text("Saate dokunarak değiştir.", style = T.small, color = C.mute)
+            Toggle("Gecikince her gün sor", "Ödeyene kadar her gün \"Ödedin mi?\" bildirimi", daily) { daily = it }
+        }
+        Lab("Not")
+        Field(note, { note = it.take(120) }, Modifier.fillMaxWidth(), hint = "Abone numarası, hesap vb. (isteğe bağlı)")
     }
-    Lab("Not")
-    Field(note, { note = it.take(120) }, Modifier.fillMaxWidth(), hint = "Abone numarası, hesap vb. (isteğe bağlı)")
     Gap(18.dp)
     InkBtn(if (ex == null) "Faturayı ekle" else "Kaydet", Modifier.fillMaxWidth()) {
         if (name.isBlank()) { vm.say("Faturaya bir ad ver"); return@InkBtn }

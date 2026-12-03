@@ -50,27 +50,32 @@ fun HomeScreen(vm: Vm) {
                 Spacer(Modifier.width(8.dp))
                 RoundIcon(Icons.Rounded.Settings, "Ayarlar") { tick(false); vm.go(Scr.Settings) }
             }
-            Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 20.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                RoundIcon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Önceki ay") { tick(false); vm.month = YearMonth.parse(k).minusMonths(1).toString() }
-                Text(ymTxt(k), style = T.dotM, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.widthIn(min = 200.dp))
-                RoundIcon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Sonraki ay") { tick(false); vm.month = YearMonth.parse(k).plusMonths(1).toString() }
+            Segmented(vm)
+            if (vm.view != "list") {
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    RoundIcon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Önceki ay") { tick(false); vm.month = YearMonth.parse(k).minusMonths(1).toString() }
+                    Text(ymTxt(k), style = T.dotM, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.widthIn(min = 200.dp))
+                    RoundIcon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "Sonraki ay") { tick(false); vm.month = YearMonth.parse(k).plusMonths(1).toString() }
+                }
+            } else Gap(12.dp)
+            if (vm.view == "list") {
+                BillList(vm)
+            } else {
+                val items = s.monthItems(k)
+                val over = if (k == cur) s.overdueBefore(k) else emptyList()
+                val late = (items + over).any { !s.isPaid(it.bill.id, it.period) && it.days < 0 }
+                Printer("FATURA", if (late) C.stamp else C.led)
+                Box(Modifier.fillMaxWidth().offset(y = (-6).dp).clipToBounds()) {
+                    AnimatedContent(
+                        targetState = k,
+                        transitionSpec = {
+                            if (still) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                            else slideInVertically(tween(700)) { -it } togetherWith fadeOut(tween(150))
+                        },
+                        label = "fis",
+                    ) { m -> Receipt(vm, m) }
+                }
             }
-            val items = s.monthItems(k)
-            val over = if (k == cur) s.overdueBefore(k) else emptyList()
-            val late = (items + over).any { !s.isPaid(it.bill.id, it.period) && it.days < 0 }
-            Printer("FATURA", if (late) C.stamp else C.led)
-            Box(Modifier.fillMaxWidth().padding(horizontal = 0.dp).offset(y = (-8).dp).clipToBounds()) {
-                AnimatedContent(
-                    targetState = k,
-                    transitionSpec = {
-                        if (still) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-                        else slideInVertically(tween(900)) { -it } togetherWith fadeOut(tween(150))
-                    },
-                    label = "fis",
-                ) { m -> Receipt(vm, m) }
-            }
-            Gap(28.dp)
-            BillList(vm)
             Spacer(Modifier.navigationBarsPadding().height(120.dp))
         }
         // alt çubuk
@@ -96,9 +101,8 @@ private fun Receipt(vm: Vm, k: String) {
     val items = s.monthItems(k)
     val over = if (k == cur) s.overdueBefore(k) else emptyList()
     Paper(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
-        Text("FATURA FİŞİ", style = T.title, color = C.ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        Text(ymTxt(k), style = T.bodyM, color = C.ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
-        Text("Basım " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("d.MM.yyyy HH:mm")), style = T.small, color = C.mute, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Text("FATURA FİŞİ", style = T.dotL, color = C.ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Text(ymTxt(k) + " · basım " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("d.MM HH:mm")), style = T.small, color = C.mute, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
         Dash()
         if (items.isEmpty() && over.isEmpty()) {
             Text(if (s.bills.isEmpty()) "Henüz fatura yok" else "Bu ay ödenecek fatura yok", style = T.bodyB, color = C.ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
@@ -122,11 +126,11 @@ private fun Receipt(vm: Vm, k: String) {
             KV("Toplam", tl(paid + left), big = true)
             if (open.isNotEmpty()) HlRow("${open.size} fatura ödenmedi", tl(left, 0))
             Barcode("VD" + k.replace("-", "") + all.size)
-            Box(Modifier.fillMaxWidth().height(84.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().height(64.dp), contentAlignment = Alignment.Center) {
                 val late = open.any { it.days < 0 }
                 when {
-                    late -> Stamp("GECİKTİ", C.stamp)
-                    open.isEmpty() -> Stamp("ÖDENDİ", C.ok)
+                    late -> Stamp("GECİKTİ", C.stamp, T.dotL)
+                    open.isEmpty() -> Stamp("ÖDENDİ", C.ok, T.dotL)
                     else -> Stamp("AÇIK", Color(0xFF8A93A6), T.dotL)
                 }
             }
@@ -158,9 +162,8 @@ private fun DueLine(vm: Vm, d: Due) {
 @Composable
 private fun BillList(vm: Vm) {
     val s = vm.s
-    Text("Faturaların", style = T.h, color = Color.White, modifier = Modifier.padding(bottom = 8.dp))
-    if (s.bills.isEmpty()) Text("Fatura eklediğinde burada listelenir.", style = T.small, color = C.onBlueMute)
-    s.bills.filter { !it.archived }.sortedBy { it.name }.forEach { b ->
+    if (s.bills.isEmpty()) Text("Henüz fatura yok. Alttaki \"Fatura ekle\" ile başla.", style = T.body, color = C.onBlueMute, modifier = Modifier.padding(vertical = 12.dp))
+    s.bills.filter { !it.archived }.sortedBy { s.nextOpen(it)?.date ?: java.time.LocalDate.MAX }.forEach { b ->
         val n = s.nextOpen(b)
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { vm.go(Scr.BillS(b.id)) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(CircleShape).background(C.glass), contentAlignment = Alignment.Center) {
@@ -177,4 +180,23 @@ private fun BillList(vm: Vm) {
             }
         }
     }
+}
+
+/** Üstte iki görünüm: bu ayın fişi ya da bütün faturalar */
+@Composable
+private fun Segmented(vm: Vm) {
+    val tick = haptic()
+    val s = vm.s
+    val open = s.bills.filter { !it.archived }.mapNotNull { s.nextOpen(it) }
+    val late = open.count { it.days < 0 }
+    Row(Modifier.padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.glass).padding(4.dp)) {
+        listOf("fis" to "Bu ayın fişi", "list" to "Faturalar (${s.bills.count { !it.archived }})").forEach { (id, l) ->
+            val sel = vm.view == id
+            Box(
+                Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp)).background(if (sel) Color.White else Color.Transparent).clickable { tick(false); vm.view = id },
+                contentAlignment = Alignment.Center,
+            ) { Text(l, style = T.bodyB, color = if (sel) C.ink else Color.White) }
+        }
+    }
+    if (late > 0) Text("$late fatura gecikti", style = T.bodyB, color = C.hl, modifier = Modifier.padding(top = 8.dp).clickable { vm.sheet = Sheet.PickDue })
 }
