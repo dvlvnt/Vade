@@ -1,0 +1,65 @@
+name: Native APK derle
+
+on:
+  push:
+    branches: [main]
+    paths: ['native/**', '.github/workflows/native.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
+
+      - name: İmza anahtarı
+        env:
+          PASS: ${{ secrets.VADE_KS_PASS }}
+        run: |
+          mkdir -p ~/.android
+          cp keystore/debug.keystore ~/.android/debug.keystore
+          if [ -z "$PASS" ]; then
+            echo "::warning::VADE_KS_PASS yok, eski açık anahtarla imzalanıyor"
+            exit 0
+          fi
+          if [ ! -f native/keystore.enc ]; then
+            # ilk sefer: yeni anahtar üret, şifrele, depoya ekle
+            keytool -genkeypair -keystore "$RUNNER_TEMP/vade.jks" -alias vade -keyalg RSA -keysize 4096 -validity 36500 \
+              -storepass "$PASS" -keypass "$PASS" -dname "CN=Vade N, O=dvlvnt, C=BE"
+            openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in "$RUNNER_TEMP/vade.jks" -out native/keystore.enc -pass env:PASS
+            git config user.name "github-actions"; git config user.email "actions@github.com"
+            git add native/keystore.enc
+            git commit -m "Şifreli imza anahtarı eklendi [skip ci]"
+            git push
+          else
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in native/keystore.enc -out "$RUNNER_TEMP/vade.jks" -pass env:PASS
+          fi
+          echo "VADE_KS=$RUNNER_TEMP/vade.jks" >> "$GITHUB_ENV"
+          echo "VADE_KS_PASS=$PASS" >> "$GITHUB_ENV"
+
+      - name: APK derle
+        working-directory: native
+        run: gradle :app:assembleDebug --stacktrace
+
+      - name: APK dosyasını hazırla
+        run: cp native/app/build/outputs/apk/debug/app-debug.apk vade-native.apk
+
+      - name: Release olarak yayınla
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: native
+          name: Vade N (Kotlin, yeni)
+          files: vade-native.apk
+          make_latest: false
