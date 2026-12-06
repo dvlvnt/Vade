@@ -128,7 +128,7 @@ private fun ColumnScope.EditSheet(vm: Vm, id: String?) {
         }
         Gap(8.dp)
         Field(qNo, { qNo = it.filter { c -> !c.isWhitespace() }.take(30) }, Modifier.fillMaxWidth(), hint = "Abone / sözleşme / tesisat no")
-        Text("Faturanın üstünde yazar. Doğalgazda "Sözleşme Hesabı", elektrikte "Sözleşme No".", style = T.small, color = C.mute, modifier = Modifier.padding(top = 4.dp))
+        Text("Faturanın üstünde yazar. Doğalgazda \"Sözleşme Hesabı\", elektrikte \"Sözleşme No\".", style = T.small, color = C.mute, modifier = Modifier.padding(top = 4.dp))
     }
     if (picking) PickInstDialog(cat, onPick = { path, nm -> qPath = path; qName = nm; picking = false }) { picking = false }
 

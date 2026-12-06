@@ -31,6 +31,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.dvlvnt.vade.data.Bill
+import com.dvlvnt.vade.data.tl
+import com.dvlvnt.vade.data.today
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -211,7 +213,7 @@ fun QueryDialog(bills: List<Bill>, onBill: (Bill, QResult) -> Unit, onClose: () 
 
                 // sonuç kartı
                 val r = result
-                AnimatedVisibility(r != null, Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+                androidx.compose.animation.AnimatedVisibility(r != null, Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it }, exit = slideOutVertically { it }) {
                     if (r != null) Column(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(C.paper)
                             .navigationBarsPadding().padding(20.dp),
