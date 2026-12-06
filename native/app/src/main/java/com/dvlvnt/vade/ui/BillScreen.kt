@@ -52,7 +52,10 @@ fun BillScreen(vm: Vm, id: String) {
                 Text(everyTxt(b.every) + " · " + catOf(b.cat).name, style = T.bodyM, color = C.ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
                 Dash()
                 KV("Son ödeme günü", if (b.every == 1) "Her ayın ${b.dueDay}'i" else "${b.dueDay} ${MONTHS[YearMonth.parse(b.startYm()).monthValue - 1]} ve ${b.every} ayda bir")
-                KV("Tutar", if (b.fixed && b.amount != null) "Sabit " + money(b.amount, b.currency) else "Değişken" + (s.suggest(b)?.let { ", son " + money(it, b.currency) } ?: ""))
+                KV(
+                    "Tutar", if (b.fixed && b.amount != null) "Sabit " + money(b.amount, b.currency) else "Değişken" + (s.suggest(b)?.let { ", son " + money(it, b.currency) } ?: ""),
+                    sub = if (b.currency != "TRY") (b.amount ?: s.suggest(b))?.let { v -> Fx.toTry(v, b.currency)?.let { "≈ ${tl(it, 0)} · bugünkü kur (1 ${curSym(b.currency)} = ${fmt(Fx.rate(b.currency)!!, 2)} TL)" } ?: "kur alınamadı" } else null,
+                )
                 if (next != null) KV("Sıradaki", dayTxt(next.date), vColor = if (next.days < 0) C.stamp else C.ink,
                     sub = when { next.days < 0 -> "${-next.days} gün gecikti"; next.days == 0L -> "bugün son gün"; else -> "${next.days} gün kaldı" })
                 KV("Hatırlatma", if (b.remind.off) "Kapalı" else b.remind.rules.sortedBy { it.d }.joinToString("\n") { ruleTxt(it) } + (if (b.remind.daily) "\nGecikince her gün" else ""))
@@ -79,14 +82,22 @@ fun BillScreen(vm: Vm, id: String) {
                 pays.forEach { p ->
                     Leader(
                         ymTxt(p.period), runCatching { shortDay(java.time.LocalDate.parse(p.date)) }.getOrDefault(p.date), money(p.amount, p.currency),
-                        sub = p.note?.takeIf { it.isNotBlank() },
+                        sub = listOfNotNull(
+                            if (p.currency != "TRY") "≈ " + tl(p.inTry(), 0) + (if (p.tryAmt != null) " (o günün kuru)" else "") else null,
+                            p.note?.takeIf { it.isNotBlank() },
+                        ).joinToString(" · ").ifBlank { null },
                         mark = { if (p.photo != null) Icon(Icons.Rounded.Image, "Dekont var", tint = C.mute, modifier = Modifier.size(16.dp)) },
                     ) { vm.sheet = Sheet.Pay(id, p.period, p.id) }
                 }
                 if (pays.isNotEmpty()) {
                     Dash()
-                    KV("Toplam ödenen", tl(pays.sumOf { it.amount }))
-                    KV("Ortalama", tl(pays.sumOf { it.amount } / pays.size))
+                    if (b.currency == "TRY") {
+                        KV("Toplam ödenen", tl(pays.sumOf { it.amount }))
+                        KV("Ortalama", tl(pays.sumOf { it.amount } / pays.size))
+                    } else {
+                        KV("Toplam ödenen", money(pays.sumOf { it.amount }, b.currency), sub = "≈ " + tl(pays.sumOf { it.inTry() }, 0))
+                        KV("Ortalama", money(pays.sumOf { it.amount } / pays.size, b.currency))
+                    }
                 }
                 Barcode("VD" + b.id.take(6))
             }

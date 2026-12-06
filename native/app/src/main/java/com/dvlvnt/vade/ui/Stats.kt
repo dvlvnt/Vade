@@ -24,8 +24,8 @@ fun StatsScreen(vm: Vm) {
     val ofYear = s.payments.filter { it.period.startsWith("$year-") }
     val prev = s.payments.filter { it.period.startsWith("${year - 1}-") }
     val nowM = if (year == today().year) today().monthValue else 12
-    val ytd = ofYear.filter { YearMonth.parse(it.period).monthValue <= nowM }.sumOf { it.amount }
-    val prevYtd = prev.filter { YearMonth.parse(it.period).monthValue <= nowM }.sumOf { it.amount }
+    val ytd = ofYear.filter { YearMonth.parse(it.period).monthValue <= nowM }.sumOf { it.inTry() }
+    val prevYtd = prev.filter { YearMonth.parse(it.period).monthValue <= nowM }.sumOf { it.inTry() }
     Column(Modifier.fillMaxSize().blueBg().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
         TopRow("Özet", { vm.back() })
         Row(Modifier.fillMaxWidth().padding(bottom = 20.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -38,19 +38,19 @@ fun StatsScreen(vm: Vm) {
             Text("YILLIK ÖZET", style = T.title, color = C.ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Text("$year", style = T.bodyM, color = C.ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
             Dash()
-            KV("Toplam ödenen", tl(ofYear.sumOf { it.amount }), big = true)
+            KV("Toplam ödenen", tl(ofYear.sumOf { it.inTry() }), big = true)
             val months = ofYear.map { it.period }.distinct().size
-            if (months > 0) KV("Aylık ortalama", tl(ofYear.sumOf { it.amount } / months))
+            if (months > 0) KV("Aylık ortalama", tl(ofYear.sumOf { it.inTry() } / months))
             if (prevYtd > 0) {
                 val df = ytd - prevYtd
                 KV("Geçen yıl aynı dönem", tl(prevYtd), sub = "Ocak–${MONTHS[nowM - 1]}")
                 HlRow(if (df >= 0) "Geçen yıldan fazla" else "Geçen yıldan az", (if (df >= 0) "+" else "−") + tl(kotlin.math.abs(df), 0) + " (%" + fmt(kotlin.math.abs(df) / prevYtd * 100, 0) + ")")
             }
             Dash()
-            val byM = (1..12).map { m -> YearMonth.of(year, m) to ofYear.filter { YearMonth.parse(it.period).monthValue == m }.sumOf { it.amount } }
+            val byM = (1..12).map { m -> YearMonth.of(year, m) to ofYear.filter { YearMonth.parse(it.period).monthValue == m }.sumOf { it.inTry() } }
             if (byM.any { it.second > 0 }) Bars(byM, "TRY") else Text("Bu yıl ödeme kaydı yok", style = T.body, color = C.mute)
             if (ofYear.isNotEmpty()) { Dash(); Text("FATURA BAŞINA", style = T.smallM, color = C.mute) }
-            ofYear.groupBy { it.billId }.map { (id, l) -> (s.bills.find { it.id == id }?.name ?: "Silinmiş fatura") to l.sumOf { it.amount } }
+            ofYear.groupBy { it.billId }.map { (id, l) -> (s.bills.find { it.id == id }?.name ?: "Silinmiş fatura") to l.sumOf { it.inTry() } }
                 .sortedByDescending { it.second }.forEach { (n, v) -> Leader(n, null, tl(v)) }
             Barcode("VD$year")
         }

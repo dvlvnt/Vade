@@ -17,7 +17,7 @@ fun fmt(v: Double, d: Int = 2): String {
     return f.format(v)
 }
 fun tl(v: Double, d: Int = 2) = fmt(v, d) + " TL"
-fun curSym(c: String) = when (c) { "TRY" -> "TL"; "EUR" -> "EUR"; "PLN" -> "PLN"; else -> c }
+fun curSym(c: String) = when (c) { "TRY" -> "TL"; "EUR" -> "EUR"; "USD" -> "USD"; "PLN" -> "PLN"; else -> c }
 fun money(v: Double, c: String = "TRY", d: Int = 2) = fmt(v, if (d == 2 && v % 1.0 == 0.0) 0 else d) + " " + curSym(c)
 
 fun parseNum(s: String): Double? {
@@ -82,12 +82,12 @@ fun AppState.overdueBefore(k: String): List<Due> {
 fun AppState.suggest(b: Bill): Double? = when {
     b.fixed -> b.amount
     // internetten yeni sorgulanmış borç varsa o
-    b.owed != null && b.owed > 0 && System.currentTimeMillis() - b.owedAt < 40L * 86_400_000 -> b.owed
+    b.currency == "TRY" && b.owed != null && b.owed > 0 && System.currentTimeMillis() - b.owedAt < 40L * 86_400_000 -> b.owed
     else -> payments.filter { it.billId == b.id }.maxByOrNull { it.period }?.amount ?: b.amount
 }
 
-fun AppState.paidSum(k: String) = payments.filter { it.period == k }.sumOf { it.amount }
-fun AppState.monthTotal(k: String): Double = monthItems(k).sumOf { d -> paymentsOf(d.bill.id, k).sumOf { it.amount }.takeIf { isPaid(d.bill.id, k) } ?: (suggest(d.bill) ?: 0.0) }
+fun AppState.paidSum(k: String) = payments.filter { it.period == k }.sumOf { it.inTry() }
+fun AppState.monthTotal(k: String): Double = monthItems(k).sumOf { d -> paymentsOf(d.bill.id, k).sumOf { it.inTry() }.takeIf { isPaid(d.bill.id, k) } ?: (suggest(d.bill)?.let { d.bill.inTry(it) } ?: 0.0) }
 
 fun ruleTxt(r: Rule): String = when {
     r.d < 0 -> "${abs(r.d)} gün önce"

@@ -17,6 +17,7 @@ import com.dvlvnt.vade.data.ym
 import com.dvlvnt.vade.work.Reminders
 import com.dvlvnt.vade.work.Widget
 import java.io.File
+import kotlinx.coroutines.launch
 
 sealed interface Scr {
     data object Home : Scr
@@ -56,7 +57,11 @@ class Vm(app: Application) : AndroidViewModel(app) {
     var auth: ((() -> Unit) -> Unit)? = null
     var bioError: () -> String? = { null }
 
-    init { Reminders.channel(app); Reminders.ensureWorker(app); Reminders.run(app) }
+    init {
+        Reminders.channel(app); Reminders.ensureWorker(app); Reminders.run(app)
+        com.dvlvnt.vade.data.Fx.init(app)
+        kotlinx.coroutines.MainScope().launch { com.dvlvnt.vade.data.Fx.refresh() }
+    }
 
     val top: Scr get() = stack.last()
     fun go(x: Scr) { stack.add(x) }

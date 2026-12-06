@@ -118,9 +118,9 @@ private fun Receipt(vm: Vm, k: String) {
         if (items.isNotEmpty() || over.isNotEmpty()) {
             Dash()
             val all = items + over
-            val paid = all.filter { s.isPaid(it.bill.id, it.period) }.sumOf { d -> s.paymentsOf(d.bill.id, d.period).sumOf { it.amount } }
+            val paid = all.filter { s.isPaid(it.bill.id, it.period) }.sumOf { d -> s.paymentsOf(d.bill.id, d.period).sumOf { it.inTry() } }
             val open = all.filter { !s.isPaid(it.bill.id, it.period) }
-            val left = open.sumOf { s.suggest(it.bill) ?: 0.0 }
+            val left = open.sumOf { o -> s.suggest(o.bill)?.let { o.bill.inTry(it) } ?: 0.0 }
             val unknown = open.count { s.suggest(it.bill) == null }
             KV("Ödenen", tl(paid))
             KV("Kalan", (if (open.any { !it.bill.fixed }) "~" else "") + tl(left), sub = if (unknown > 0) "$unknown faturanın tutarı henüz belli değil" else null)

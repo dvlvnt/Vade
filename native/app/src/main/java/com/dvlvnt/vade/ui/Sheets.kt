@@ -78,6 +78,7 @@ private fun ColumnScope.EditSheet(vm: Vm, id: String?) {
     var start by remember { mutableStateOf(ex?.startYm() ?: ym()) }
     var day by remember { mutableIntStateOf(ex?.dueDay ?: 15) }
     var fixed by remember { mutableStateOf(ex?.fixed ?: false) }
+    var cur by remember { mutableStateOf(ex?.currency ?: "TRY") }
     var amt by remember { mutableStateOf(ex?.amount?.let { fmt(it) } ?: "") }
     var remOn by remember { mutableStateOf(!(ex?.remind?.off ?: false)) }
     val rules = remember { mutableStateListOf<Rule>().apply { addAll(ex?.remind?.rules ?: listOf(Rule(-3, "18:00"), Rule(0, "18:00"))) } }
@@ -142,7 +143,22 @@ private fun ColumnScope.EditSheet(vm: Vm, id: String?) {
 
     Lab("Tutar")
     Toggle("Sabit tutar", if (fixed) "Her dönem aynı, ödeyince hazır gelir" else "Değişken, ödeyince tutarı girersin", fixed) { fixed = it }
-    Field(amt, { amt = it }, Modifier.fillMaxWidth(), hint = if (fixed) "450" else "Tahmini tutar (isteğe bağlı)", number = true, suffix = "TL")
+    Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Fx.CURS.forEach { c -> Chip(curSym(c), cur == c) { tick(false); cur = c } }
+    }
+    Field(amt, { amt = it }, Modifier.fillMaxWidth(), hint = if (fixed) "450" else "Tahmini tutar (isteğe bağlı)", number = true, suffix = curSym(cur))
+    if (cur != "TRY") {
+        val v = parseNum(amt)
+        val r = Fx.rate(cur)
+        Text(
+            when {
+                r == null -> "Kur alınamadı, internet bağlantısını kontrol et"
+                v != null && v > 0 -> "≈ ${tl(v * r, 0)} · bugünkü kur 1 ${curSym(cur)} = ${fmt(r, 2)} TL"
+                else -> "Bugünkü kur 1 ${curSym(cur)} = ${fmt(r, 2)} TL"
+            },
+            style = T.small, color = C.mute, modifier = Modifier.padding(top = 4.dp),
+        )
+    }
 
     var more by remember { mutableStateOf(ex != null) }
     if (!more) {
@@ -206,7 +222,7 @@ private fun ColumnScope.EditSheet(vm: Vm, id: String?) {
         if (fixed && (a == null || a <= 0)) { vm.say("Sabit tutarı yaz"); return@InkBtn }
         val b = (ex ?: Bill(newId(), created = System.currentTimeMillis())).copy(
             cat = cat, name = name.trim(), every = every.coerceIn(1, 60), start = if (every == 1) (ex?.start ?: ym()) else start,
-            dueDay = day, fixed = fixed, amount = a?.takeIf { it > 0 }, currency = ex?.currency ?: "TRY",
+            dueDay = day, fixed = fixed, amount = a?.takeIf { it > 0 }, currency = cur,
             remind = Remind(rules.sortedBy { it.d }.distinct(), daily, !remOn), note = note.trim().ifEmpty { null },
             qPath = qPath, qName = qName, qNo = qNo.trim().ifEmpty { null },
         )
@@ -251,6 +267,9 @@ private fun ColumnScope.PaySheet(vm: Vm, billId: String, period: String, payId: 
     H(b.name, "${ymTxt(period)} · son gün ${dayTxtY(due)}")
     Lab(if (b.fixed) "Tutar (sabit)" else "Ne kadar ödedin")
     Field(amt, { amt = it }, Modifier.fillMaxWidth(), hint = "0,00", number = true, big = true, suffix = curSym(b.currency))
+    if (b.currency != "TRY") parseNum(amt)?.takeIf { it > 0 }?.let { v ->
+        Text(Fx.toTry(v, b.currency)?.let { "≈ ${tl(it, 0)} · bugünkü kur" } ?: "Kur alınamadı", style = T.small, color = C.mute, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+    }
     if (!b.fixed) vm.s.payments.filter { it.billId == b.id && it.id != ex?.id }.maxByOrNull { it.period }?.let {
         Text("Geçen sefer ${money(it.amount, it.currency)} (${ymTxt(it.period)})", style = T.small, color = C.mute, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
     }
@@ -282,7 +301,9 @@ private fun ColumnScope.PaySheet(vm: Vm, billId: String, period: String, payId: 
     InkBtn(if (ex == null) "Ödendi olarak işle" else "Kaydet", Modifier.fillMaxWidth(), color = C.ok) {
         val a = parseNum(amt)
         if (a == null || a <= 0) { vm.say("Tutarı yaz"); return@InkBtn }
-        val pay = Payment(ex?.id ?: newId(), billId, period, date.toString(), a, b.currency, note.trim().ifEmpty { null }, System.currentTimeMillis(), photo)
+        // dövizse o günün kuruyla TL karşılığı saklanır; sonradan kur değişse de değişmez
+        val keepTry = if (b.currency == "TRY") null else if (ex != null && ex.amount == a && ex.tryAmt != null) ex.tryAmt else Fx.toTry(a, b.currency)
+        val pay = Payment(ex?.id ?: newId(), billId, period, date.toString(), a, b.currency, note.trim().ifEmpty { null }, System.currentTimeMillis(), photo, keepTry)
         vm.pay(pay); tick(true); vm.sheet = null
         vm.say("${b.name} · ${ymTxt(period)} ödendi")
     }

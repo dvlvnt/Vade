@@ -46,6 +46,7 @@ data class Payment(
     val note: String? = null,
     val ts: Long = 0,
     val photo: String? = null,       // dekont dosya adı
+    val tryAmt: Double? = null,      // döviz ödemede o günün kuruyla TL karşılığı
 )
 
 @Serializable
