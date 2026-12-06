@@ -43,6 +43,12 @@ class Vm(app: Application) : AndroidViewModel(app) {
     var hiddenAt = 0L
     var askNotif by mutableStateOf(false)
     var printed by mutableStateOf<String?>(null) // az önce ödenen: damga animasyonu
+    var querying by mutableStateOf<List<String>?>(null) // internetten sorgulanacak faturalar
+
+    /** Sorgu sonucunu faturaya yazar */
+    fun saveQuery(id: String, total: Double, due: java.time.LocalDate?) {
+        update { st -> st.copy(bills = st.bills.map { if (it.id == id) it.copy(owed = total, owedDue = due?.toString(), owedAt = System.currentTimeMillis()) else it }) }
+    }
 
     data class Snack(val msg: String, val action: String? = null, val undo: (() -> Unit)? = null, val id: Long = System.nanoTime())
     var snack by mutableStateOf<Snack?>(null)

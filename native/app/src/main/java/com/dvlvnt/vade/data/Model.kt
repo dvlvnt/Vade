@@ -25,6 +25,14 @@ data class Bill(
     val remind: Remind = Remind(),
     val note: String? = null,
     val archived: Boolean = false,
+    // internetten borç sorgulama (odeme.com.tr): kurum sayfası, kurum adı, abone/sözleşme no
+    val qPath: String? = null,
+    val qName: String? = null,
+    val qNo: String? = null,
+    // son sorgunun sonucu
+    val owed: Double? = null,
+    val owedDue: String? = null,
+    val owedAt: Long = 0,
 )
 
 @Serializable

@@ -71,6 +71,13 @@ fun App(vm: Vm) {
                 }
                 Snack(vm)
                 SheetHost(vm)
+                vm.querying?.let { ids ->
+                    val list = ids.mapNotNull { id -> vm.s.bills.find { it.id == id } }
+                    QueryDialog(list, onBill = { b, r -> vm.saveQuery(b.id, r.total, r.rows.mapNotNull { it.due }.minOrNull()) }) {
+                        vm.querying = null
+                        vm.say("Sorgu bitti")
+                    }
+                }
                 if (vm.locked) LockScreen(vm)
             }
         }

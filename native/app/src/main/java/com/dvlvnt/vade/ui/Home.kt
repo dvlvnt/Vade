@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -199,4 +200,32 @@ private fun Segmented(vm: Vm) {
         }
     }
     if (late > 0) Text("$late fatura gecikti", style = T.bodyB, color = C.hl, modifier = Modifier.padding(top = 8.dp).clickable { vm.sheet = Sheet.PickDue })
+    val q = s.bills.filter { !it.archived && it.qPath != null && !it.qNo.isNullOrBlank() }
+    if (q.isNotEmpty()) {
+        val owed = q.sumOf { it.owed ?: 0.0 }
+        val lastAt = q.maxOf { it.owedAt }
+        Row(
+            Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.glass)
+                .clickable { tick(false); vm.querying = q.map { it.id } }.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.TravelExplore, null, tint = C.hl, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text("İnternetten borç sorgula", style = T.bodyB, color = Color.White)
+                Text(
+                    if (lastAt == 0L) "${q.size} fatura: " + q.joinToString(", ") { it.name }
+                    else "Son sorgu ${agoTxt(lastAt)} · toplam ${tl(owed)}",
+                    style = T.small, color = C.onBlueMute, maxLines = 1,
+                )
+            }
+            Text("Sorgula", style = T.bodyB, color = C.hl)
+        }
+    }
+}
+
+/** "2 saat önce" gibi */
+fun agoTxt(ms: Long): String {
+    val m = (System.currentTimeMillis() - ms) / 60000
+    return when { m < 1 -> "az önce"; m < 60 -> "$m dk önce"; m < 1440 -> "${m / 60} sa önce"; else -> "${m / 1440} gün önce" }
 }

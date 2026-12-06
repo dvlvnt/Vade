@@ -57,6 +57,21 @@ fun BillScreen(vm: Vm, id: String) {
                     sub = when { next.days < 0 -> "${-next.days} gün gecikti"; next.days == 0L -> "bugün son gün"; else -> "${next.days} gün kaldı" })
                 KV("Hatırlatma", if (b.remind.off) "Kapalı" else b.remind.rules.sortedBy { it.d }.joinToString("\n") { ruleTxt(it) } + (if (b.remind.daily) "\nGecikince her gün" else ""))
                 if (!b.note.isNullOrBlank()) KV("Not", b.note)
+                if (b.qPath != null) {
+                    Dash()
+                    KV(
+                        "İnternetten borç",
+                        when { b.owedAt == 0L -> "Sorgulanmadı"; (b.owed ?: 0.0) <= 0.0 -> "Borç yok"; else -> money(b.owed!!, b.currency) },
+                        vColor = if ((b.owed ?: 0.0) > 0 && b.owedDue?.let { java.time.LocalDate.parse(it).isBefore(today()) } == true) C.stamp else C.ink,
+                        sub = listOfNotNull(
+                            b.owedDue?.let { "son ödeme " + dayTxtY(java.time.LocalDate.parse(it)) },
+                            if (b.owedAt > 0) "sorgu " + agoTxt(b.owedAt) else null,
+                            (b.qName ?: "") + " · " + (b.qNo ?: ""),
+                        ).joinToString("\n"),
+                    )
+                    Gap(8.dp)
+                    InkBtn("İnternetten sorgula", Modifier.fillMaxWidth(), outline = true, color = C.blue) { tick(false); vm.querying = listOf(b.id) }
+                }
                 if (pays.size >= 2) { Dash(); Bars(pays.take(12).reversed().map { YearMonth.parse(it.period) to it.amount }, b.currency) }
                 Dash()
                 Text("ÖDEMELER", style = T.smallM, color = C.mute)

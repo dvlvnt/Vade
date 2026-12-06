@@ -83,6 +83,10 @@ private fun ColumnScope.EditSheet(vm: Vm, id: String?) {
     val rules = remember { mutableStateListOf<Rule>().apply { addAll(ex?.remind?.rules ?: listOf(Rule(-3, "18:00"), Rule(0, "18:00"))) } }
     var daily by remember { mutableStateOf(ex?.remind?.daily ?: true) }
     var note by remember { mutableStateOf(ex?.note ?: "") }
+    var qPath by remember { mutableStateOf(ex?.qPath) }
+    var qName by remember { mutableStateOf(ex?.qName) }
+    var qNo by remember { mutableStateOf(ex?.qNo ?: "") }
+    var picking by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
     val tick = haptic()
 
@@ -93,6 +97,40 @@ private fun ColumnScope.EditSheet(vm: Vm, id: String?) {
     }
     Lab("Ad")
     Field(name, { name = it.take(40); touched = true }, Modifier.fillMaxWidth(), hint = "Örneğin: Elektrik")
+
+    Lab("İnternetten borç sorgulama (isteğe bağlı)")
+    val known = KNOWN.filter { it.cat == cat }
+    if (qPath == null) {
+        if (known.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            known.forEach { k -> Chip(k.name, false) { tick(false); qPath = k.path; qName = k.name } }
+        }
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White).border(2.dp, Color(0xFFD9DED7), RoundedCornerShape(14.dp)).clickable { picking = true }.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Kurumunu seç", style = T.bodyB, color = C.ink)
+                Text("Elektrik, su, doğalgaz, telefon, internet… abone numarasıyla borç sorgulanır", style = T.small, color = C.mute)
+            }
+            Text("Seç", style = T.bodyB, color = C.blue)
+        }
+    } else {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White).border(2.dp, C.blue, RoundedCornerShape(14.dp)).padding(start = 14.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(qName ?: qPath!!, style = T.bodyB, color = C.ink, maxLines = 1)
+                Text("odeme.com.tr/" + qPath, style = T.small, color = C.mute, maxLines = 1)
+            }
+            Text("Değiştir", style = T.bodyB, color = C.blue, modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { picking = true }.padding(10.dp))
+            Box(Modifier.size(44.dp).clip(CircleShape).clickable { qPath = null; qName = null }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Close, "Kaldır", tint = C.mute) }
+        }
+        Gap(8.dp)
+        Field(qNo, { qNo = it.filter { c -> !c.isWhitespace() }.take(30) }, Modifier.fillMaxWidth(), hint = "Abone / sözleşme / tesisat no")
+        Text("Faturanın üstünde yazar. Doğalgazda "Sözleşme Hesabı", elektrikte "Sözleşme No".", style = T.small, color = C.mute, modifier = Modifier.padding(top = 4.dp))
+    }
+    if (picking) PickInstDialog(cat, onPick = { path, nm -> qPath = path; qName = nm; picking = false }) { picking = false }
 
     Lab("Son ödeme günü")
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -170,10 +208,13 @@ private fun ColumnScope.EditSheet(vm: Vm, id: String?) {
             cat = cat, name = name.trim(), every = every.coerceIn(1, 60), start = if (every == 1) (ex?.start ?: ym()) else start,
             dueDay = day, fixed = fixed, amount = a?.takeIf { it > 0 }, currency = ex?.currency ?: "TRY",
             remind = Remind(rules.sortedBy { it.d }.distinct(), daily, !remOn), note = note.trim().ifEmpty { null },
+            qPath = qPath, qName = qName, qNo = qNo.trim().ifEmpty { null },
         )
         vm.update { st -> st.copy(bills = if (ex != null) st.bills.map { if (it.id == b.id) b else it } else st.bills + b) }
         tick(true); vm.sheet = null; vm.say(if (ex == null) "${b.name} eklendi" else "Kaydedildi")
         if (remOn) vm.askNotif = true
+        // numara girildiyse hemen ilk sorguyu öner
+        if (qPath != null && qNo.isNotBlank() && ex?.qNo != qNo.trim()) vm.querying = listOf(b.id)
     }
     if (ex != null) {
         Gap(10.dp)

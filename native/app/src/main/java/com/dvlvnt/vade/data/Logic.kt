@@ -79,7 +79,12 @@ fun AppState.overdueBefore(k: String): List<Due> {
 }
 
 /** Değişken faturada önerilen tutar: sabitse sabit, değilse son ödeme */
-fun AppState.suggest(b: Bill): Double? = if (b.fixed) b.amount else payments.filter { it.billId == b.id }.maxByOrNull { it.period }?.amount ?: b.amount
+fun AppState.suggest(b: Bill): Double? = when {
+    b.fixed -> b.amount
+    // internetten yeni sorgulanmış borç varsa o
+    b.owed != null && b.owed > 0 && System.currentTimeMillis() - b.owedAt < 40L * 86_400_000 -> b.owed
+    else -> payments.filter { it.billId == b.id }.maxByOrNull { it.period }?.amount ?: b.amount
+}
 
 fun AppState.paidSum(k: String) = payments.filter { it.period == k }.sumOf { it.amount }
 fun AppState.monthTotal(k: String): Double = monthItems(k).sumOf { d -> paymentsOf(d.bill.id, k).sumOf { it.amount }.takeIf { isPaid(d.bill.id, k) } ?: (suggest(d.bill) ?: 0.0) }
