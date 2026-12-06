@@ -155,7 +155,11 @@ private fun DueLine(vm: Vm, d: Due) {
         else -> "$days gün kaldı" to C.mute
     }
     Leader(
-        d.bill.name, null, amount, shortDay(d.date) + " · " + sub, col,
+        d.bill.name, null, amount,
+        shortDay(d.date) + " · " + sub + (if (d.bill.currency != "TRY") {
+            val v = if (paid) pays.sumOf { it.inTry() } else sug?.let { d.bill.inTry(it) }
+            v?.let { " · ≈ " + tl(it, 0) } ?: ""
+        } else ""), col,
         mark = { if (paid) Icon(Icons.Rounded.Check, null, tint = C.ok, modifier = Modifier.size(16.dp)) else Box(Modifier.size(16.dp).clip(CircleShape).background(Color(catOf(d.bill.cat).color))) },
     ) { if (paid) vm.go(Scr.BillS(d.bill.id)) else vm.sheet = Sheet.Pay(d.bill.id, d.period) }
 }
